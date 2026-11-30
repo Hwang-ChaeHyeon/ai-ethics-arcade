@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 윤리 아케이드</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f0a2a;--panel:#1c1550;--line:#4a3bb0;--pink:#ff4fa3;--yellow:#ffd23f;--cyan:#3ee6f0;--blue:#3b6bff;--text:#f3efff;--dim:#8f86c9;--px:'Press Start 2P',monospace;--kr:'Noto Sans KR',sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--text);font-family:var(--kr);display:flex;justify-content:center;
+background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+#app{width:100%;max-width:620px;height:100%;display:flex;flex-direction:column;padding:14px 18px;gap:10px}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-family:var(--px);font-size:11px;border-bottom:3px solid var(--line);padding-bottom:12px}
+.hud b{color:var(--pink);font-weight:400}.hud i{font-style:normal;font-family:var(--kr);color:var(--dim);margin-left:6px;font-size:12px}
+.num{display:block;margin-top:8px;font-size:12px;letter-spacing:2px}
+.stage{display:flex;gap:3px;margin-top:8px}.stage span{flex:1 1 0;max-width:18px;height:18px;border:3px solid var(--line)}
+.stage span.on{background:var(--pink);border-color:var(--pink)}.stage span.cur{border-color:var(--pink);box-shadow:0 0 8px var(--pink)}
+.trust{display:flex;gap:3px;margin-top:8px}.trust span{width:12px;height:18px;background:#2a2270}.trust span.on{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.hi{text-align:right}.hi .stage{justify-content:flex-end}
+#screen{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:8px 0}
+.sprites{font-size:26px;letter-spacing:10px;font-family:var(--px)}
+.logo{font-family:var(--px);font-size:clamp(26px,9vw,44px);line-height:1.15;color:var(--yellow);text-shadow:3px 3px 0 var(--pink),6px 6px 0 #3a2a8a;margin:0}
+.logo em{font-style:normal;color:var(--cyan);text-shadow:3px 3px 0 #3a2a8a;display:block}
+.sub{font-size:clamp(20px,6vw,28px);font-weight:900;margin:0}
+.by{font-family:var(--px);font-size:11px;color:var(--dim)}.by strong{font-family:var(--kr);font-size:20px;color:var(--yellow);margin-left:10px}
+.start{font-family:var(--px);font-size:16px;color:#fff;background:#8a2352;border:0;padding:20px 36px;box-shadow:0 6px 0 #5a1236;cursor:pointer;animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.start{animation:none}}
+.round{font-family:var(--px);font-size:13px;color:var(--yellow)}
+.who{font-weight:900;font-size:22px;padding:6px 16px;border:3px solid}
+.who.a{color:var(--pink);border-color:var(--pink)}.who.b{color:#7fa0ff;border-color:var(--blue)}
+.say{font-size:clamp(20px,5.6vw,28px);font-weight:700;line-height:1.5;max-width:30ch;margin:0;word-break:keep-all}
+.vote{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.vote button{font-family:var(--kr);font-weight:900;font-size:18px;color:#fff;border:0;padding:16px 20px;cursor:pointer}
+.vote .va{background:#8a2352;box-shadow:0 5px 0 #5a1236}.vote .vb{background:#2a4fc0;box-shadow:0 5px 0 #1a3080}
+.result{font-size:18px;color:var(--cyan);min-height:28px;font-weight:700}
+#screen{justify-content:safe center}.say.sm{font-size:clamp(17px,4.8vw,23px)}
+.pts{list-style:none;padding:0;margin:0;text-align:left;font-size:14px;line-height:1.55;max-width:34em;width:100%;display:grid;gap:8px}
+.pts li{border-left:4px solid var(--line);padding:7px 12px;background:rgba(28,21,80,.6)}.pts b{color:var(--cyan)}
+.qa{text-align:left;border:3px solid var(--line);background:#0a0620;padding:12px 14px;font-size:14px;line-height:1.55;width:100%;max-width:34em}
+.qa .q{color:var(--cyan)}.qa .x{color:var(--pink);font-weight:700}.qa small{color:var(--dim);display:block;margin-top:4px}
+.note{font-size:12px;color:var(--dim);max-width:34em;line-height:1.5}
+.big{font-family:var(--px);font-size:clamp(40px,14vw,76px);color:var(--yellow);text-shadow:4px 4px 0 var(--pink)}
+@keyframes inR{from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#screen.inR{animation:inR .35s steps(6) both}#screen.inL{animation:inL .35s steps(6) both}
+.pts li{animation:pop .3s steps(4) both}.pts li:nth-child(2){animation-delay:.15s}.pts li:nth-child(3){animation-delay:.3s}.pts li:nth-child(4){animation-delay:.45s}.pts li:nth-child(5){animation-delay:.6s}
+@media (prefers-reduced-motion:reduce){#screen,.pts li{animation:none!important}}
+#info{border:3px solid var(--line);background:var(--panel);padding:12px 16px;font-size:14px;line-height:1.55;min-height:84px}
+#info h3{margin:0 0 6px;font-family:var(--px);font-size:13px;color:var(--yellow);font-weight:400}#info p{margin:0;color:#cfc8f5}
+.pad{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pad button,.opt button{font-family:var(--px);font-size:13px;color:#fff;background:var(--panel);border:0;padding:16px 18px;cursor:pointer;box-shadow:0 4px 0 #0a0620}
+.pad button:disabled{opacity:.35;cursor:default}
+.pad .ab{width:62px;height:62px;border-radius:50%;padding:0;font-size:16px}
+.pad .a{background:#8a2352}.pad .b{background:#2a4fc0}
+.opt{display:flex;gap:12px}.opt button{font-size:12px}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="hud">
+  <div><b>SCORE</b><i>매출</i><span class="num" id="score">0000000</span></div>
+  <div><b>STAGE</b><div class="stage" id="stage"></div></div>
+  <div><b>TRUST</b><i>플레이어 신뢰</i><div class="trust" id="trust"></div></div>
+  <div class="hi"><b>HI-SCORE</b><span class="num" id="hi">0000000</span></div>
+ </div>
+ <div id="screen"></div>
+ <div id="info"></div>
+ <div class="pad">
+  <button id="prev">◀ PREV</button>
+  <button class="ab a" id="ba" aria-label="A 게임 개발사">A</button>
+  <button class="ab b" id="bb" aria-label="B 다른 개발자들">B</button>
+  <button id="next">NEXT ▶</button>
+ </div>
+ <div class="opt"><button id="snd">SOUND OFF</button><button id="full">FULL</button></div>
+</div>
+<script>
+const slides=[
+{t:'title',stage:'STAGE 1-2',info:'AI 때문에 생긴 두 가지 상황, 게임 복제 제재와 개발자 차단을 만납니다.',trust:6,score:0},
+{t:'say',round:'1합',who:'게임 개발사',side:'a',text:'게임 복제 위험 때문에, 복제를 막는 코드를 넣어 제재해야 한다.',stage:'ROUND 1',info:'게임 개발사는 자사 게임의 복제를 막기 위해 제재 코드가 필요하다고 주장합니다.',trust:5,score:1200000,
+ pts:['<b>안티 탬퍼링·DRM</b>(예: Denuvo): 암호화·난독화 코드로 변조와 역공학을 막는 기술','<b>커널 레벨 안티치트</b>: OS 최하단 권한(Ring 0)에서 비인가 접근과 복제·변조 시도를 차단']},
+{t:'list',stage:'CASE FILE 1',title:'사례 ① 복제가 두려워 접은 데모',info:'1합 실제 사례: 개발사들이 AI 복제를 우려해 공개 일정을 바꾸거나 취소했습니다.',trust:5,score:1500000,
+ pts:[['얼라이언스 아츠 · 드렁큰 가디스 리플럭스','10월 19일 예정이던 공개 데모를 취소. AI 모방에 쓰일 가능성과 영상 관리의 어려움이 이유 (AI타임스, 2026.11.1)'],['Digital Sun Games · ReVamp','복제를 우려해 공개 플레이테스트를 취소 (VGC)'],['YNOT · Spookitchen','AI 복제 협박 메일을 받았다고 알려지며 10월 20일 데모를 철회 (ETV Bharat, 2026.11.5)']]},
+{t:'list',stage:'CASE FILE 2',title:'사례 ② 복제 위협의 실체',info:'위협은 실제로 오고 있지만, 완성된 AI 복제작이 나온 사례는 아직 확인되지 않았습니다.',trust:5,score:1700000,
+ pts:[['Iron Pilgrim 개발자','Steam 아이템 200달러어치를 24시간 안에 내라는 협박 메일을 받음 (TweakTown, ETV Bharat)'],['Needle In A Haystack Simulator','복제작이 다시 AI로 복제됐고, 원개발자는 코드가 바이트 단위로 같다고 주장 (Kotaku, 2026.10.18)'],['Valve의 입장','새 규칙은 없고, 협박은 신고하라고 안내 (Game Developer, TweakTown)']]},
+{t:'list',stage:'CASE FILE 3',title:'사례 ③ AI 회사의 자체 제재',info:'AI 회사도 스스로 복제 방지 규칙을 넣었습니다. 1합의 제재 필요성을 뒷받침하는 사례입니다.',trust:5,score:1900000,
+ pts:[['Claude Code 게임 복제 방지 규칙','10월 27일 발견, 10월 30일 앤트로픽이 인정. 이미 존재하는 특정 게임의 재현을 막되, 독창적·장르·직접 설계한 게임은 계속 가능 (AI타임스)'],['이용 정책이 근거','AI로 지식재산권을 침해하는 것은 회사 이용 정책에 어긋난다는 설명 (AI타임스)'],['배경','AI 코딩 도구의 성능이 높아져 기존 게임과 비슷한 작품을 단기간에 만들 수 있게 됨 (AI타임스)']]},
+{t:'stat',stage:'EVIDENCE 1',round:'근거 ① 출시 직후가 승부처',n:20,d:0,suf:'%',cap:'크랙이 빨리 나오면 총매출이 평균 약 20% 줄어든다',info:'게임 개발사 측 근거: 출시 초기 보안은 매출 방어와 직결됩니다.',trust:5,score:2000000,
+ pts:['12주 이상 크랙을 버티면 매출 손실은 거의 0 → 출시 직후 방어가 핵심','스팀 게임 86편 분석. 판매량은 리뷰·접속자 수로 추정한 값'],src:'Volckmann(2024), Entertainment Computing 52'},
+{t:'say',round:'2합',who:'다른 개발자들',side:'b',text:'내가 진행하던 프로젝트가 갑자기 보안상의 이유로 막혀버렸다.',stage:'ROUND 2',info:'다른 개발자들은 정상적인 개발이 보안 사유로 중단되는 피해를 호소합니다.',trust:4,score:2800000,
+ pts:['<b>개발 툴 오탐</b>: 디버거, 가상머신, 미서명 .exe가 변조 시도로 오인되어 종료되거나 로컬 서버·빌드가 중단','<b>치트 도구와 겹치는 장비</b>: DMA 장치는 디버깅·보안 연구용이지만 치트에도 쓰여 차단 대상이 됨(Tom’s Hardware)','<b>높아지는 요구 조건</b>: EA는 배틀필드 6 PC 이용자의 약 1.5%가 Secure Boot를 켜지 못한다고 밝힘']},
+{t:'stat',stage:'EVIDENCE 2',round:'근거 ② 높은 권한 보안의 파급력',n:850,d:0,suf:'만 대',cap:'CrowdStrike 업데이트 오류로 멈춘 Windows 기기 (전체의 1% 미만)',info:'게임 보안은 아니지만, 커널 권한을 가진 보안 소프트웨어가 일으킬 수 있는 피해의 사례입니다.',trust:4,score:3300000,
+ pts:['커널 권한 소프트웨어는 오류 한 번이 시스템 전체 장애로 이어질 수 있음','Microsoft는 이후 보안 업체가 커널 밖에서 동작하도록 Windows 구조 변경을 추진'],src:'Microsoft(D. Weston), 2024.7 / TechCrunch·TechTarget 보도'},
+{t:'say',round:'3합',who:'게임 개발사',side:'a',text:'게임의 복제를 막는 것일 뿐, 다른 앱 개발과는 관계없다.',stage:'ROUND 3',info:'게임 개발사는 제재의 범위가 해당 게임에 한정된다고 선을 긋습니다.',trust:4,score:4100000,
+ pts:['<b>감시 범위 한정</b>: 특정 게임 바이너리의 메모리 후킹과 디버거 실행 여부만 확인','<b>구조적 분리</b>: 독립된 일반 응용프로그램 개발 환경과는 분리된 설계','<b>실제 효과</b>: EA는 배틀필드 6 출시 후 누적 239만 건의 치트 시도를 차단했다고 발표(2025.11, 자체 집계)']},
+{t:'say',round:'4합',who:'다른 개발자들',side:'b',text:'게임과 상관없는 분야에서 AI에게 질문해도 보안상의 이유로 막히고 있다.',stage:'ROUND 4',info:'다른 개발자들은 게임과 무관한 질문까지 AI 안전 필터에 걸린다고 반박합니다.',trust:3,score:4700000,
+ pts:['<b>AI 가드레일 과잉 반응</b>: 저작권 침해·악성코드 방지용 키워드·패턴 필터의 부작용','<b>범용 AI 도구 전반</b>: Copilot, ChatGPT, Claude 같은 코딩 어시스턴트에서 일어날 수 있음','<b>예상 사례</b>: 화면 캡처 최적화, 패킷 분석, 메모리 관리, 디버깅 질문이 크랙·우회 시도로 분류됨']},
+{t:'list',stage:'CASE FILE 4',title:'사례 ④ 정상 개발까지 막힌 부작용',info:'4합 실제 사례: 같은 규칙이 저작권과 무관한 개발 작업까지 막았다는 신고가 이어졌습니다.',trust:3,score:4900000,
+ pts:[['정상 게임 개발 거부 신고','Claude Code 깃허브에 개발 도중 작업이 중단되거나 테이블탑 게임 수정이 거부됐다는 신고가 이어짐'],['안티치트·보안 점검 거부 주장','자기 게임의 부정행위 방지 시스템을 만들거나 취약점을 점검하는 작업까지 거부됐다는 이용자 주장'],['리버스 엔지니어링 거부 주장','윈도우 크래시 덤프 분석, 삼성 TV 불필요 소프트웨어 제거 작업이 거부됐다는 사례'],['원인과 이후','모두 같은 규칙 때문인지는 확인되지 않음. 앤트로픽은 11월 4일 규칙을 수정 (AI타임스, ETV Bharat)']]},
+{t:'stat',stage:'EVIDENCE 3',round:'근거 ③ 안전 필터와 과잉 거부',n:0.89,d:2,suf:'',cap:'안전 필터가 강할수록 멀쩡한 질문도 더 많이 거절하는 경향 (상관계수)',info:'다른 개발자들 측 근거: 과잉 차단은 AI 안전 정렬의 알려진 부작용입니다.',trust:3,score:5200000,
+ pts:['안전한 프롬프트 8만 개로 LLM 32개를 시험한 첫 대규모 과잉 거부 벤치마크','모델이 크다고 안전성과 과잉 거부의 균형이 좋아지지는 않음'],src:'Cui et al.(2025), OR-Bench, ICML 2025, arXiv:2405.20947'},
+{t:'list',stage:'FINAL 1-1',title:'결론 ① 문제가 생기는 이유',info:'AI가 정상 개발을 막는 이유를 세 가지로 정리했습니다.',trust:3,score:5800000,
+ pts:[['비슷한 용어 때문에','불법 복제와 정상 개발에 쓰이는 용어가 비슷해서, 정상 개발을 할 때도 차단한다'],['저작물 재현 금지 프롬프트','기존 저작물을 재현하지 말라는 프롬프트가 들어가면, 기존 저작물의 UI나 코드 패턴까지 같은 저작물로 오인해 차단하는 경우가 생긴다'],['일정 비율 일치 시 기계적 중단','오픈소스 코드처럼 학습 데이터에 있는 내용과 일정 비율 이상 일치하면, 실제 침해가 아닌 표준 문법이나 워크플로 설명인데도 출력을 멈춘다']]},
+{t:'list',stage:'FINAL 1-2',title:'결론 ② 이로 인한 문제',info:'과잉 차단은 개발자의 불편을 넘어 저작권 보호라는 취지까지 흔들 수 있습니다.',trust:2,score:5900000,
+ pts:[['개발 흐름 단절','코드 작성이나 디버깅 도중 갑자기 응답이 끊기거나 재시도 루프에 빠져 개발 기간이 늘어난다'],['보호 취지의 약화','정당한 작업마저 막히는 불편이 커지면 개발자들이 안전장치가 느슨한 로컬 모델이나 제한 없는 대체 모델로 옮겨 가고, 결과적으로 저작권 보호라는 본래 취지가 약해질 수 있다']]},
+{t:'list',stage:'FINAL 1-3',title:'결론 ③ 해결 방안',info:'키워드가 아니라 맥락을 보고 판단하는 필터가 필요합니다.',trust:6,score:6200000,
+ pts:[['문맥 기반 필터로 고도화','hook, memory, bypass, inject 같은 키워드만 보고 막지 말고, 개발 맥락과 프로젝트 환경을 구분하는 필터로 고도화한다']]},
+{t:'vote',stage:'FINAL',info:'A 또는 B를 눌러 선택하세요. 키보드 1·2도 가능합니다.',trust:6,score:6500000},
+{t:'list',stage:'REFERENCES',title:'출처',info:'각 수치는 아래 자료에서 가져왔습니다. 발표 전 원문을 한 번 더 확인하세요.',trust:6,score:6500000,
+ pts:[['Volckmann (2024)','The Revenue Effects of Denuvo DRM on PC Video Games, Entertainment Computing 52'],['Microsoft, D. Weston (2024.7)','CrowdStrike 장애 영향 850만 대 (TechCrunch, TechTarget 인용)'],['Cui et al. (2025)','OR-Bench: An Over-Refusal Benchmark for LLMs, ICML 2025, arXiv:2405.20947'],['EA (2025.11)','Battlefield 6 Anticheat Update – Season 1 (239만 건 차단, Secure Boot 1.5%)'],['Tom’s Hardware','Valorant Vanguard의 DMA 장치 차단 보도'],['AI타임스 (2026.11.1)','앤트로픽, 클로드로 기존 게임 복제 금지…정상 작업까지 차단 논란'],['Kotaku · VGC · TweakTown','AI 인디 게임 복제, ReVamp 플레이테스트 취소, Iron Pilgrim 협박 메일 보도'],['ETV Bharat (2026.11.5) · Game Developer','Claude 규칙 수정과 YNOT 데모 철회, Valve의 AI 복제 대응']]}
+];
+let dir=1;
+const pl=s=>s.pts&&s.t!=='list'?`<ul class="pts">${s.pts.map(p=>`<li>${p}</li>`).join('')}</ul>`:'';
+const src=s=>s.src?`<div class="note">출처: ${s.src}</div>`:'';
+const stat=s=>`<div class="round">${s.round}</div><div class="big" data-n="${s.n}" data-d="${s.d}" data-s="${s.suf}">${s.n}${s.suf}</div><p class="say sm">${s.cap}</p>${pl(s)}${src(s)}`;
+const lst=s=>`<div class="round">${s.title}</div><ul class="pts">${s.pts.map(p=>`<li><b>${p[0]}</b><br>${p[1]}</li>`).join('')}</ul>`;
+let i=0,pick=null,hi=0,sound=false,ac;
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(7,'0');
+function beep(f){if(!sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.09)}catch(e){}}
+function render(){
+ const s=slides[i];
+ $('stage').innerHTML=slides.map((_,k)=>`<span class="${k<i?'on':''} ${k===i?'cur':''}"></span>`).join('');
+ $('trust').innerHTML=Array.from({length:10},(_,k)=>`<span class="${k<s.trust?'on':''}"></span>`).join('');
+ $('score').textContent=pad(s.score);hi=Math.max(hi,s.score);$('hi').textContent=pad(hi);
+ let h='';
+ if(s.t==='title')h=`<div class="sprites">👾 👻 🙍 ❤ 🤖</div><h1 class="logo">AI ETHICS<em>ARCADE</em></h1><p class="sub">AI로 베낀 게임, 누구의 잘못일까?</p><div class="by">PRESENTED BY<strong>일단 모였습니다</strong></div><button class="start" id="go">▶ PRESS START</button>`;
+ else if(s.t==='say')h=`<div class="round">ROUND ${s.round}</div><div class="who ${s.side}">${s.who}</div><p class="say sm">${s.text}</p>${pl(s)}${src(s)}`;
+ else if(s.t==='stat')h=stat(s);
+ else if(s.t==='list')h=lst(s);
+ else h=`<div class="round">FINAL ROUND</div><h2 class="sub">누구의 잘못일까?</h2><div class="vote"><button class="va" data-p="a">A 게임 개발사</button><button class="vb" data-p="b">B 다른 개발자들</button></div><div class="result" id="res">${pick?choose(pick):''}</div>`;
+ $('screen').innerHTML=h;$('screen').className='';void $('screen').offsetWidth;$('screen').className=dir>0?'inR':'inL';
+ document.querySelectorAll('.big').forEach(el=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const n=+el.dataset.n,d=+el.dataset.d,sf=el.dataset.s;let k=0;const t=setInterval(()=>{k++;el.textContent=(n*k/12).toFixed(d)+sf;if(k>=12)clearInterval(t)},50)});
+ $('info').innerHTML=`<h3>${s.stage||'STAGE 2-'+i}</h3><p>${s.info}</p>`;
+ $('prev').disabled=i===0;$('next').disabled=i===slides.length-1;
+ const v=s.t==='vote';$('ba').disabled=!v;$('bb').disabled=!v;
+ const go=$('go');if(go)go.onclick=()=>move(1);
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>vote(b.dataset.p));
+}
+function choose(p){return p==='a'?'당신의 선택: A 게임 개발사':'당신의 선택: B 다른 개발자들'}
+function move(d){const n=i+d;if(n<0||n>=slides.length)return;i=n;dir=d;beep(520);render()}
+function vote(p){if(slides[i].t!=='vote')return;pick=p;beep(880);$('res').textContent=choose(p)}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('ba').onclick=()=>vote('a');$('bb').onclick=()=>vote('b');
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent='SOUND '+(sound?'ON':'OFF');beep(660)};
+$('full').onclick=fs;
+function fs(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}
+addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight')move(1);else if(e.key==='ArrowLeft')move(-1);
+ else if(e.key==='1'||e.key.toLowerCase()==='a')vote('a');else if(e.key==='2'||e.key.toLowerCase()==='b')vote('b');
+ else if(e.key.toLowerCase()==='f')fs();else if(e.key.toLowerCase()==='m')$('snd').click();
+});
+render();
+</script>
+</body>
+</html>
