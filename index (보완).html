@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 윤리 아케이드</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f0a2a;--panel:#1c1550;--line:#4a3bb0;--pink:#ff4fa3;--yellow:#ffd23f;--cyan:#3ee6f0;--blue:#3b6bff;--lblue:#7fa0ff;--green:#7dffab;--red:#ff6150;--text:#f3efff;--dim:#a9a1dc;
+ --px:'Press Start 2P',monospace;--kr:'Noto Sans KR',sans-serif;--dh:'Do Hyeon','Noto Sans KR',sans-serif;--fs:clamp(14px,0.5vw + 10px,19px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{background:var(--bg);color:var(--text);font-family:var(--kr);font-size:var(--fs);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:10px max(16px,env(safe-area-inset-left,0px)) 10px max(16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+/* HUD */
+.hud{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-family:var(--px);font-size:clamp(9px,.5vw + 6px,12px);border-bottom:3px solid var(--line);padding-bottom:10px}
+.hud .blk{display:flex;flex-direction:column;gap:6px}
+.hud b{color:var(--pink);font-weight:400}.hud i{font-style:normal;font-family:var(--kr);color:var(--dim);margin-left:6px;font-size:12px}
+.dots{display:flex;gap:4px}.dots span{width:14px;height:14px;border:2px solid var(--line)}
+.dots span.on{background:var(--pink);border-color:var(--pink)}.dots span.cur{border-color:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+.trust{display:flex;gap:3px}.trust span{width:12px;height:16px;background:#2a2270}.trust span.on{background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.coins{color:var(--yellow)}
+/* SCREEN */
+#screen{position:relative;overflow-y:auto;overflow-x:hidden;min-height:0;border:4px solid var(--line);background:radial-gradient(ellipse at 50% 40%,#1d1456 0%,#0f0a2a 70%);box-shadow:inset 0 0 60px rgba(0,0,0,.6)}
+.scr{min-height:100%;display:flex;flex-direction:column;justify-content:safe center;align-items:center;gap:16px;padding:18px 22px;text-align:center}
+.lbl{font-family:var(--px);font-size:clamp(10px,.6vw + 6px,14px);color:var(--pink);letter-spacing:.06em}
+.big-t{font-family:var(--dh);font-size:clamp(28px,3vw,52px);color:var(--yellow);margin:0;line-height:1.15;text-shadow:3px 3px 0 #3a2a8a;text-wrap:balance}
+.hint{font-family:var(--px);font-size:10px;color:var(--dim);line-height:1.9}
+.hint kbd{font-family:inherit;border:1px solid var(--line);padding:1px 5px;color:var(--text)}
+canvas.sp{image-rendering:pixelated;width:min(100%,150px);height:auto;animation:bob 1s steps(2) infinite}
+canvas.sp.sm{width:96px}canvas.sp.lg{width:min(100%,200px)}
+@keyframes bob{50%{transform:translateY(5px)}}
+@keyframes blink{50%{opacity:.3}}
+@keyframes pop{from{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}to{transform:none;opacity:1}}
+@keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes flash{0%{background:#fff}100%{background:transparent}}
+@keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-60px);opacity:0}}
+.pop{animation:pop .35s steps(5) both}
+.shake{animation:shake .45s steps(6)}
+/* TITLE */
+.logo{font-family:var(--px);font-size:clamp(30px,5.5vw,80px);line-height:1.2;color:var(--yellow);text-shadow:4px 4px 0 var(--pink),8px 8px 0 #3a2a8a;margin:0}
+.logo em{font-style:normal;display:block;color:var(--cyan);text-shadow:4px 4px 0 #1b5a7a,8px 8px 0 #3a2a8a}
+.sub{font-family:var(--dh);font-size:clamp(22px,2.4vw,40px);margin:0}
+.by{font-family:var(--px);font-size:11px;color:var(--dim)}.by strong{font-family:var(--dh);font-size:24px;color:var(--yellow);margin-left:10px;font-weight:400}
+.start{font-family:var(--px);font-size:clamp(13px,1.1vw,18px);color:#fff;background:var(--pink);border:0;padding:18px 30px;box-shadow:0 6px 0 #9b1e57;animation:blink 1.1s steps(1) infinite}
+.row{display:flex;gap:18px;align-items:flex-end;justify-content:center;flex-wrap:wrap}
+.insert{font-family:var(--px);font-size:11px;color:var(--yellow);animation:blink .8s steps(1) infinite}
+/* STAGE SELECT */
+.mission{border:3px solid var(--yellow);background:rgba(255,210,63,.07);padding:14px 18px;max-width:900px;font-family:var(--dh);font-size:clamp(20px,1.9vw,32px);line-height:1.35;box-shadow:6px 6px 0 #0b0620}
+.mission small{display:block;font-family:var(--px);font-size:10px;color:var(--yellow);margin-bottom:8px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:100%;max-width:1100px}
+.tile{background:#1a1040;border:3px solid var(--line);padding:14px 12px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;transition:transform .08s}
+.tile .n{font-family:var(--px);font-size:22px;width:52px;height:52px;display:grid;place-items:center;background:var(--line);color:var(--text)}
+.tile .h{font-family:var(--dh);font-size:1.4em;color:var(--cyan)}
+.tile p{margin:0;font-size:.85em;color:var(--dim);line-height:1.5}
+.tile.sel{border-color:var(--yellow);transform:translateY(-6px);box-shadow:0 6px 0 var(--yellow)}
+.tile.sel .n{background:var(--yellow);color:var(--bg)}.tile.sel p{color:var(--text)}
+/* CHAR SELECT */
+.cs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px;width:100%;max-width:1200px;align-items:stretch}
+.char{border:4px solid var(--pink);background:#1a1040;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.char.b{border-color:var(--lblue)}
+.char .pt{font-family:var(--px);font-size:11px;color:var(--pink)}.char.b .pt{color:var(--lblue)}
+.char h3{margin:0;font-family:var(--dh);font-weight:400;font-size:1.8em;color:var(--yellow)}
+.char .pos{font-family:var(--dh);font-size:1.2em}
+.moves{list-style:none;margin:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px;font-size:.9em;width:100%}
+.moves li{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:baseline;background:rgba(0,0,0,.25);padding:6px 8px}
+.moves li b{font-family:var(--px);font-size:9px;color:var(--bg);background:var(--yellow);padding:3px 5px;font-weight:400}
+.vsx{font-family:var(--px);font-size:clamp(28px,3.5vw,60px);color:var(--pink);text-shadow:4px 4px 0 #3a2a8a;align-self:center}
+/* FIGHT */
+.fight{width:100%;max-width:1300px;display:flex;flex-direction:column;gap:12px}
+.bars{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center}
+.bar{display:flex;flex-direction:column;gap:6px}.bar.r{align-items:flex-end}
+.bar .nm{font-family:var(--px);font-size:11px;color:var(--pink)}.bar.r .nm{color:var(--lblue)}
+.hp{height:22px;width:100%;border:3px solid var(--text);background:#3a0d22;position:relative}
+.hp i{position:absolute;top:0;bottom:0;left:0;background:repeating-linear-gradient(90deg,var(--yellow) 0 12px,#ff9d2e 12px 14px);transition:width .5s steps(8)}
+.bar.r .hp i{left:auto;right:0}
+.rnd{font-family:var(--px);font-size:clamp(18px,2vw,30px);color:var(--yellow);text-shadow:3px 3px 0 var(--pink)}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.side{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-width:0}
+.fx{position:relative;display:flex;justify-content:center;padding:6px 0;border-bottom:3px solid var(--line)}
+.fx.flip canvas{transform:scaleX(-1)}
+.fx canvas.sp{width:104px}.char>div{width:130px}.char>div canvas.sp{width:130px}
+.fight .bubble{font-size:clamp(18px,1.5vw,26px)}
+.side.idle .fx{opacity:.5}
+.bubble{position:relative;background:var(--text);color:var(--bg);font-family:var(--dh);font-size:clamp(20px,1.7vw,30px);line-height:1.3;padding:12px 16px;text-align:left;box-shadow:5px 5px 0 var(--pink)}
+.side.b .bubble{box-shadow:5px 5px 0 var(--lblue)}
+.combo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
+.combo li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;background:#1a1040;border:2px solid var(--line);padding:8px 10px;font-size:.9em}
+.combo li .k{font-family:var(--px);font-size:9px;color:var(--bg);background:var(--yellow);padding:3px 5px;white-space:nowrap}
+.combo li.lock{color:transparent;user-select:none}.combo li.lock .k{background:var(--line);color:var(--dim)}
+.combo li.lock span{background:repeating-linear-gradient(90deg,#2a2270 0 10px,transparent 10px 14px);color:transparent;border-radius:2px}
+.combo li.lock span b{color:transparent}
+.combo b{color:var(--cyan)}
+.sp-box{border:3px solid var(--green);background:rgba(125,255,171,.07);padding:10px 12px;text-align:left;font-size:.86em}
+.sp-box h4,.ct-box h4{margin:0 0 6px;font-family:var(--px);font-size:11px;font-weight:400}
+.sp-box h4{color:var(--green)}.ct-box h4{color:var(--pink)}
+.sp-box ul,.ct-box ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.ct-box{border:3px solid var(--pink);background:rgba(255,79,163,.08);padding:10px 12px;text-align:left;font-size:.86em}
+.wait{font-family:var(--px);font-size:10px;color:var(--dim);padding:10px;border:2px dashed var(--line)}
+.dmg{position:absolute;top:10px;left:50%;font-family:var(--px);font-size:20px;color:var(--red);text-shadow:2px 2px 0 #000;animation:rise .9s steps(8) forwards;pointer-events:none}
+.ko{font-family:var(--px);font-size:16px;color:var(--yellow)}
+/* ITEMS */
+.chests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;width:100%;max-width:1200px}
+.chest{background:#1a1040;border:3px solid var(--line);padding:14px;min-height:190px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.chest.closed{align-items:center;justify-content:center;text-align:center;background:repeating-linear-gradient(45deg,#1a1040 0 12px,#211552 12px 24px)}
+.chest.closed .q{font-family:var(--px);font-size:42px;color:var(--yellow);animation:bob 1s steps(2) infinite}
+.chest.open{border-color:var(--yellow);animation:pop .4s steps(5) both}
+.chest .it{font-family:var(--px);font-size:9px;color:var(--yellow)}
+.chest h4{margin:0;font-family:var(--dh);font-weight:400;font-size:1.3em;color:var(--cyan);line-height:1.2}
+.chest p{margin:0;font-size:.85em;line-height:1.55}
+.get{font-family:var(--px);font-size:14px;color:var(--yellow);min-height:20px}
+/* BONUS */
+.bonus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;width:100%;max-width:1200px;align-items:center}
+.num{font-family:var(--px);font-size:clamp(54px,8vw,130px);color:var(--yellow);text-shadow:5px 5px 0 var(--pink),10px 10px 0 #3a2a8a;line-height:1.1}
+.cap{font-family:var(--dh);font-size:clamp(20px,1.7vw,30px);margin:0;line-height:1.35}
+.notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;text-align:left}
+.notes li{border:2px solid var(--line);background:#1a1040;padding:10px 12px;font-size:.9em}
+.notes li.warn{border-color:var(--pink);color:#ffd0e6}
+.notes li.warn::before{content:"! CAUTION ";font-family:var(--px);font-size:9px;color:var(--pink)}
+.src{font-size:.75em;color:var(--dim);margin:0}
+/* SCAN / SHOP / SAVE */
+.scan{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.scan .ln{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;border:2px solid var(--line);background:#1a1040;padding:12px 14px}
+.scan .ln .tg{font-family:var(--px);font-size:10px;padding:5px 6px;white-space:nowrap}
+.tg.ok{background:var(--green);color:var(--bg)}.tg.gs{background:var(--yellow);color:var(--bg)}.tg.dm{background:var(--red);color:var(--bg)}.tg.rb{background:var(--lblue);color:var(--bg)}
+.scan h4{margin:0 0 4px;font-family:var(--dh);font-weight:400;font-size:1.25em;color:var(--cyan)}
+.scan p{margin:0;font-size:.88em;line-height:1.55}
+.ln.hide{opacity:.15;filter:blur(3px)}
+.ln.show{animation:pop .35s steps(5) both}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;width:100%;max-width:1200px}
+.ware{background:#1a1040;border:3px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left;position:relative}
+.ware .pr{font-family:var(--px);font-size:9px;color:var(--yellow)}
+.ware h4{margin:0;font-family:var(--dh);font-weight:400;font-size:1.25em;color:var(--cyan)}
+.ware p{margin:0;font-size:.82em;line-height:1.55}
+.ware.sold{border-color:var(--green)}
+.ware.sold::after{content:"EQUIPPED";position:absolute;top:8px;right:8px;font-family:var(--px);font-size:9px;background:var(--green);color:var(--bg);padding:3px 5px}
+.slots{width:100%;max-width:1200px;display:flex;flex-direction:column;gap:10px}
+.slot{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:center;border:3px solid var(--line);background:#1a1040;padding:10px 14px;text-align:left}
+.slot .no{font-family:var(--px);font-size:11px;color:var(--yellow);white-space:nowrap}
+.slot .as{color:var(--cyan);font-size:.92em;font-weight:700}
+.slot .fix{font-size:.86em;line-height:1.55}
+.slot .fix::before{content:"PATCH ▶ ";font-family:var(--px);font-size:9px;color:var(--green)}
+.slot.empty .as,.slot.empty .fix{opacity:.15}
+.slot.saved{border-color:var(--green);animation:pop .35s steps(5) both}
+.saving{font-family:var(--px);font-size:12px;color:var(--green);min-height:18px}
+/* VOTE */
+.vt{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;width:100%;max-width:1100px;align-items:center}
+.vcol{display:flex;flex-direction:column;gap:10px;align-items:center}
+.vbtn{font-family:var(--dh);font-size:1.3em;color:#fff;border:0;padding:14px 18px;width:100%}
+.va{background:#8a2352;box-shadow:0 5px 0 #5a1236}.vb{background:#2a4fc0;box-shadow:0 5px 0 #1a3080}
+.cnt{font-family:var(--px);font-size:28px;color:var(--yellow)}
+.winner{font-family:var(--px);font-size:clamp(14px,1.5vw,22px);color:var(--green);min-height:26px}
+/* CREDITS */
+.roll{width:100%;max-width:900px;height:min(56vh,520px);overflow:hidden;position:relative;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.roll-in{display:flex;flex-direction:column;gap:18px;animation:roll 28s linear infinite}
+.roll:hover .roll-in{animation-play-state:paused}
+@keyframes roll{from{transform:translateY(55%)}to{transform:translateY(-100%)}}
+.roll-in div b{display:block;font-family:var(--px);font-size:11px;color:var(--yellow);margin-bottom:6px;line-height:1.6}
+.roll-in div span{font-size:.9em;color:var(--text)}
+/* DIALOG + PAD */
+#info{border:4px solid var(--text);background:#0a0620;padding:10px 16px;position:relative;min-height:70px;box-shadow:6px 6px 0 #000}
+#info h3{margin:0 0 4px;font-family:var(--px);font-size:11px;color:var(--yellow);font-weight:400}
+#info p{margin:0;font-size:.95em;line-height:1.5}
+#info::after{content:"▼";position:absolute;right:12px;bottom:6px;font-size:12px;color:var(--yellow);animation:blink .8s steps(1) infinite}
+.pad{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.pad .g{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pb{font-family:var(--px);font-size:11px;background:#251856;border:0;padding:12px 14px;box-shadow:0 4px 0 #0c0624}
+.pb:active{transform:translateY(3px);box-shadow:0 1px 0 #0c0624}
+.pb:disabled{opacity:.3;cursor:default}
+.pb.ab{border-radius:50%;width:50px;height:50px;padding:0;font-size:15px}
+.pb.a{background:#8a2352}.pb.b{background:#2a4fc0}
+.keys{font-family:var(--px);font-size:9px;color:var(--dim)}
+.keys kbd{font-family:inherit;border:1px solid var(--line);padding:1px 5px;color:var(--text)}
+#splash{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;pointer-events:none;opacity:0;text-align:center}
+#splash.go{animation:spl 1.1s steps(10) forwards}
+#splash .s1{font-family:var(--px);font-size:clamp(28px,5vw,80px);color:var(--yellow);text-shadow:5px 5px 0 var(--pink)}
+#splash .s2{font-family:var(--dh);font-size:clamp(24px,3vw,50px);color:var(--cyan);margin-top:12px}
+@keyframes spl{0%{opacity:1;clip-path:inset(0 100% 0 0)}25%{opacity:1;clip-path:inset(0)}80%{opacity:1;clip-path:inset(0)}100%{opacity:0;clip-path:inset(0 0 0 100%)}}
+.crt{position:fixed;inset:0;pointer-events:none;z-index:30;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.5) 100%)}
+.flashfx{position:fixed;inset:0;pointer-events:none;z-index:25;animation:flash .25s steps(3) forwards}
+@media (max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cs,.vt,.bonus,.arena{grid-template-columns:minmax(0,1fr)}.slot{grid-template-columns:1fr}.keys{display:none}body{overflow:auto}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#splash{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header class="hud" aria-label="게임 상태">
+  <div class="blk"><span><b>SCORE</b><i>매출</i></span><span id="score">0000000</span></div>
+  <div class="blk"><span><b>STAGE</b></span><span class="dots" id="dots"></span></div>
+  <div class="blk"><span><b>TRUST</b><i>플레이어 신뢰</i></span><span class="trust" id="trust"></span></div>
+  <div class="blk"><span><b>CREDIT</b></span><span class="coins" id="coins">01</span></div>
+  <div class="blk" style="text-align:right"><span><b>HI-SCORE</b></span><span id="hi">0000000</span></div>
+ </header>
+ <main id="screen" tabindex="-1"></main>
+ <div id="info" aria-live="polite"></div>
+ <footer class="pad">
+  <div class="g">
+   <button class="pb" id="prev">◀ PREV</button>
+   <button class="pb ab a" id="ba" aria-label="A 버튼">A</button>
+   <button class="pb ab b" id="bb" aria-label="B 버튼">B</button>
+   <button class="pb" id="next">NEXT ▶</button>
+  </div>
+  <div class="keys"><kbd>←</kbd><kbd>→</kbd> 이동 · <kbd>A</kbd> 공격·열기 · <kbd>B</kbd> 카운터·전부 열기 · <kbd>1</kbd><kbd>2</kbd> 투표 · <kbd>F</kbd> 전체화면 · <kbd>M</kbd> 소리</div>
+  <div class="g"><button class="pb" id="snd" aria-pressed="false">SOUND OFF</button><button class="pb" id="full">FULL</button></div>
+ </footer>
+ <div id="splash"><div><div class="s1" id="s1"></div><div class="s2" id="s2"></div></div></div>
+ <div class="crt"></div>
+</div>
+<script>
+const slides=[
+{t:'title',stage:'MISSION',info:'AI 때문에 생긴 게임 복제 문제와, 그걸 막으려는 AI 규칙이 정상 개발까지 막는 문제를 다룹니다.',trust:6,score:0},
+{t:'list',stage:'ISSUE MAP',title:'핵심 쟁점',info:'오늘 발표의 질문은 하나입니다. 나머지 네 가지는 그 질문을 나눈 것입니다.',trust:6,score:300000,
+ pts:[['핵심 쟁점','AI 회사가 자사 AI에 “기존 게임 복제 금지” 규칙을 넣는 것은 정당한가? 정당하다면 어디까지 막아야 하는가?'],['① 피해','AI를 이용한 게임 복제 피해는 실제로 크고, 임박해 있는가?'],['② 효과','AI 회사 한 곳의 규칙으로 복제를 실제로 막을 수 있는가?'],['③ 비용','그 규칙 때문에 정당한 개발은 얼마나 막히는가?'],['④ 책임','막는 일은 AI 회사·유통 플랫폼·모방자·법 중 누가 맡아야 하는가?']]},
+{t:'list',stage:'SIDES',title:'양측 논거 한눈에',info:'괄호 안 번호는 그 논거가 다루는 쟁점입니다.',trust:6,score:600000,
+ pts:[['A 게임 개발사 · 규칙은 필요하다','① 원작보다 먼저 나오는 모방작과 복제 협박이 실제로 생겼다<br>② 복제를 쉽게 해 주는 도구가 스스로 막아야 복제 비용이 올라간다<br>③ 막는 것은 “특정 게임의 재현”뿐이고 장르·창작은 허용된다'],['B 다른 개발자들 · 규칙이 과하다','③ 자기 프로젝트와 게임 밖 작업까지 거부됐다는 신고가 이어졌다<br>② 복제하려는 사람은 다른 AI로 옮기면 그만이다<br>③·④ 기준이 공개되지 않고, 끌 수도, 이의를 제기할 공식 경로도 분명하지 않다']]},
+{t:'say',round:'1합',who:'게임 개발사',side:'a',text:'게임 복제 위험이 있으므로, AI에 게임 복제를 거부하는 규칙을 넣어 제재해야 한다.',stage:'ROUND 1',info:'게임 개발사는 AI 복제 피해가 이미 시작됐고, 도구 쪽에서 막아야 한다고 주장합니다.',trust:5,score:1200000,
+ pts:['<b>먼저 나오는 모방작</b>: 원작보다 먼저 출시된 비슷한 게임이 원작의 화제성과 수익을 가져간다','<b>공개를 포기하는 개발사</b>: 복제가 두려워 데모·플레이테스트를 취소하는 일이 생겼다','<b>복제 협박</b>: “돈을 안 주면 AI로 먼저 만들어 낸다”는 메일까지 등장했다'],
+ ev:['Needle in a Haystack Simulator: 원작 출시 전에 비슷한 게임 14개 이상 (Kotaku)','데모 취소·축소 3건: Drunken Goddess Reflux·ReVamp·Spookitchen (CASE FILE 1)','협박 메일 공개 3건: Iron Pilgrim·Circusar·Dragon’s Chronicles (CASE FILE 2)'],
+ atk:['협박 메일은 같은 문구의 대량 발송이고, 돈을 낸 사례도 완성된 복제본도 확인되지 않았다','모방작 중 AI로 만든 것이 몇 개인지 대부분 확인되지 않았다','잘못은 베끼는 사람에게 있는데, 왜 모두가 쓰는 도구를 제한하나?']},
+{t:'list',stage:'CASE FILE 1',title:'사례 ① 복제가 두려워 접은 데모',info:'1합 실제 사례: 개발사들이 AI 복제를 우려해 공개 일정을 바꾸거나 취소했습니다.',trust:5,score:1500000,
+ pts:[['얼라이언스 아츠 · Drunken Goddess Reflux','10월 19일 예정이던 공개 데모를 취소하고 비공개 플레이 세션으로 전환. 데모 내용으로 AI 등을 써서 빠르게 모방작을 만들어 먼저 낼 수 있다는 우려 (Dexerto, PC Gamer)'],['Digital Sun Games · ReVamp','Steam 공개 플레이테스트를 취소하고 디스코드 소규모 테스트로 축소 (Game Developer)'],['YNOT · Spookitchen','10월 17일 “누군가 AI로 게임을 복제하고 있다”는 제보를 받고, 10월 20일 데모 배포를 중단 (Inven Global)']]},
+{t:'list',stage:'CASE FILE 2',title:'사례 ② 복제 위협의 실체',info:'위협은 실제로 오고 있습니다. 다만 “AI로 만든 복제작”이라고 확인된 경우는 아직 드뭅니다.',trust:5,score:1700000,
+ pts:[['협박 메일 (Iron Pilgrim 외)','9월 29일 Iron Pilgrim 개발자가 “24시간 안에 200달러어치 Steam 아이템을 보내지 않으면 AI 복제작을 먼저 출시한다”는 메일을 공개. Circusar·Dragon’s Chronicles도 게임 이름만 바뀐 같은 메일을 받음. 대량 발송으로 보이며 돈을 낸 사례는 보고되지 않음 (AUTOMATON, TweakTown)'],['Needle In A Haystack 모방작','원작 출시 전에 비슷한 게임이 쏟아졌고, 그중 하나(NoGlyph)는 원작보다 먼저 판매. 이후 이 모방작 개발사가 또 다른 모방작이 자기 게임의 오류 메시지까지 똑같이 베꼈다고 주장 (Kotaku, 2026.10)'],['Valve의 입장','10월 27일 부산 Steam Indie Connect에서 새 규칙은 없다고 밝힘. 협박은 신고하고 수사기관에 알리라고 안내 (TweakTown, PC Gamer)']]},
+{t:'stat',stage:'EVIDENCE 1',round:'근거 ① 원작보다 먼저 나온 모방작',n:14,d:0,suf:'개+',cap:'Needle in a Haystack Simulator 출시 전에 Steam에 등록된 비슷한 게임 수 (10월 중순 기준)',info:'게임 개발사 측 근거: 화제가 되는 순간 모방작이 원작보다 먼저 쏟아질 수 있습니다.',trust:5,score:1900000,
+ pts:['원작자는 대표 이미지에 “원조”라는 표시를 직접 붙여야 했다','한계: 이 중 몇 개가 AI로 만들어졌는지는 대부분 확인되지 않았다'],src:'Kotaku(2026.9–10), GamesRadar(2026.9.14)'},
+{t:'stat',stage:'EVIDENCE 2',round:'근거 ② 출시 직후가 가장 취약하다',n:20,d:0,suf:'%',cap:'출시 첫 주에 불법 복제(크랙)가 풀리면 총매출이 평균 약 20% 줄어든다',info:'유추 근거: 불법 복제 연구지만, “출시 초기에 뺏기면 손실이 크다”는 점은 모방작에도 적용해 볼 수 있습니다.',trust:5,score:2000000,
+ pts:['12주 넘게 버티면 매출 손실은 거의 0 → 출시 직후 방어가 핵심','주의: 이 연구는 게임 파일을 그대로 훔치는 불법 복제(크랙)에 관한 것이다. 아이디어를 본떠 새로 만드는 AI 모방과는 다르므로 “유추”로만 쓴다','스팀 게임 86편 분석. 판매량은 리뷰·접속자 수로 추정한 값'],src:'Volckmann(2024), Entertainment Computing 52'},
+{t:'say',round:'2합',who:'다른 개발자들',side:'b',text:'내가 진행하던 정당한 프로젝트까지 갑자기 막혀 버렸다.',stage:'ROUND 2',info:'다른 개발자들은 복제 방지 규칙이 자기 작업까지 막았다고 호소합니다.',trust:4,score:2800000,
+ pts:['<b>설명용 언급도 차단</b>: 게임 이름을 “이런 메커니즘을 원한다”고 예로 들기만 해도 규칙이 작동했다','<b>내 것인지 확인 불가</b>: AI는 그 아이디어와 자료가 사용자 것인지 확인할 방법이 없다','<b>끌 수도, 알 수도 없음</b>: 규칙을 끄는 설정이 없고 릴리스 노트에도 나오지 않아 왜 막혔는지 알기 어렵다'],
+ ev:['Anthropic 직원(Addy Osmani)이 11월 4일 직접 인정: 설명용 언급에도 규칙이 작동했고 2.1.317에서 고쳤다','GitHub 신고 #106167(게임 관련 외주 개발 거부), #105589(프로그래밍 게임 Screeps 전투 기능 거부)','Game Developer: 규칙을 끌 방법이 없다'],
+ atk:['신고 대부분은 사용자 주장이고, 같은 규칙 때문인지 하나하나 확인된 것은 아니다','Anthropic은 약 일주일 만에 고쳤다 → 규칙을 없앨 이유가 아니라 다듬을 이유다','“내 자료다”라는 말만으로 통과시키면 복제자도 똑같이 말할 것이다']},
+{t:'list',stage:'CASE FILE 3',title:'사례 ③ 정상 개발까지 막힌 부작용',info:'2합·4합 실제 사례: 같은 시기에 저작권과 무관해 보이는 작업까지 막혔다는 신고가 이어졌습니다.',trust:4,score:3300000,
+ pts:[['게임 개발 거부 신고','Claude Code 깃허브에 게임 관련 외주 개발과 Screeps 전투 기능 작성이 거부됐다는 신고 (#106167, #105589)'],['리버스 엔지니어링 거부','Tom’s Hardware 기자가 자기 소프트웨어 점검 작업이 10월 31일부터 거부됐고, 이전 모델(Opus 4.8)로 바꾸자 진행됐다고 밝힘'],['원인은 불확실','일부 중단은 게임 규칙이 아니라 별도 보안 장치(“safety check”)로 보인다는 분석이 있음. 규칙 변경은 릴리스 노트에도 없어 사용자가 원인을 구분하기 어려움']]},
+{t:'say',round:'3합',who:'게임 개발사',side:'a',text:'이 규칙은 특정 게임의 복제를 막는 것일 뿐, 다른 앱 개발과는 관계없다.',stage:'ROUND 3',info:'게임 개발사는 규칙의 범위가 좁고, 이미 문제를 고쳤다고 반박합니다.',trust:4,score:4100000,
+ pts:['<b>두 문장짜리 규칙</b>: 독창적 게임·장르 게임·본인 디자인으로 만든 게임은 허용, 특정 기존 게임의 재현만 금지','<b>이미 범위를 좁힘</b>: 게임 이름을 언급하면 같은 장르의 독창적 게임을 만들고, 복제를 요구하면 비슷한 다른 게임을 제안하도록 수정','<b>다른 장치와 구분</b>: 리버스 엔지니어링 중단 일부는 별도 보안 장치 때문일 수 있다. 보안 연구용으로는 사이버 검증 프로그램(CVP)이 따로 있다'],
+ ev:['규칙 원문과 10월 30일 Anthropic 확인 (Game Developer, PC World)','11월 2일 Claude Code 2.1.317 수정, 11월 4일 발표 (Enjoy.dev, AI Chief)','“reverse engineering 중단은 별도 안전장치”라는 분석 (Tech Insider 등)'],
+ atk:['범위가 좁다면 왜 처음엔 설명용 언급까지 막혔나? 좁은 규칙도 실제로는 넓게 작동했다','“특정 게임”과 “장르”의 경계를 AI가 판단하는데, 기준이 공개되지 않아 예측할 수 없다','원인이 어느 장치든 사용자 입장에서는 똑같이 막힌다']},
+{t:'list',stage:'CASE FILE 4',title:'사례 ④ AI 회사의 자체 제재',info:'3합 근거: AI 회사가 스스로 복제 방지 규칙을 넣었고, 문제가 생기자 범위를 좁혔습니다.',trust:4,score:4500000,
+ pts:[['규칙 추가 (10월 27일 발견, 10월 30일 확인)','“독창적인 게임, 장르 게임, 사용자 본인의 디자인·에셋으로 만든 게임은 만든다. 특정 기존 게임의 재현은 이름을 바꾸거나 독창적이라 해도 만들지 않는다.” (Game Developer, PC World)'],['근거는 이용 정책','AI로 남의 지식재산권을 침해하는 것은 Anthropic 이용 정책 위반이라는 설명'],['규칙 수정 (11월 2~4일)','“게임 이름을 설명용으로만 언급해도 규칙이 작동했다”고 인정하고 수정. 이제 복제 요청에는 비슷한 다른 게임을 제안 (Enjoy.dev, AI Chief)']]},
+{t:'say',round:'4합',who:'다른 개발자들',side:'b',text:'게임과 상관없는 분야에서 AI에게 질문해도 보안상의 이유로 막히고 있다.',stage:'ROUND 4',info:'다른 개발자들은 안전장치가 넓게 작동하는데, 정작 복제자는 우회할 수 있다고 반박합니다.',trust:3,score:4700000,
+ pts:['<b>게임 밖 작업도 거부</b>: 오류 분석, 자기 소프트웨어 점검, 보안 점검 등이 거부됐다는 보고','<b>과잉 거절은 알려진 부작용</b>: 막는 힘을 키우면 멀쩡한 요청도 함께 거절하는 경향이 연구로 확인됨','<b>우회는 쉽다</b>: 규칙은 Claude Code에만 있다. 복제하려는 사람은 다른 AI나 공개(오픈) 모델로 옮기면 된다'],
+ ev:['Tom’s Hardware(11.2): 이전 모델로 바꾸자 같은 작업이 진행됨','OR-Bench(ICML 2025): 안전성과 과잉 거절의 순위 상관 0.89 (EVIDENCE 3)','규칙 적용 범위는 Claude Code뿐 (Creative AI News 분석)'],
+ atk:['모든 도둑을 못 막는다고 자물쇠를 없애진 않는다. 대형 도구가 돕지 않는 것만으로도 복제 비용이 오른다','게임과 무관한 거부 사례는 이 규칙과의 연관이 확인되지 않았다','OR-Bench는 일반 안전 필터 연구로, 이 규칙의 오탐률을 직접 잰 것은 아니다']},
+{t:'stat',stage:'EVIDENCE 3',round:'근거 ③ 안전 필터와 과잉 거절',n:0.89,d:2,suf:'',cap:'안전 필터가 강한 모델일수록 멀쩡한 질문도 더 많이 거절하는 경향 (순위 상관계수)',info:'다른 개발자들 측 근거: 과잉 거절은 AI 안전 정렬에서 이미 알려진 부작용입니다.',trust:3,score:5200000,
+ pts:['안전한 프롬프트 8만 개로 LLM 32개를 시험한 첫 대규모 과잉 거절 벤치마크','한계: 일반 안전 필터를 잰 연구로, 게임 복제 규칙의 오탐률을 직접 잰 것은 아니다'],src:'Cui et al.(2025), OR-Bench, ICML 2025, arXiv:2405.20947'},
+{t:'list',stage:'FINAL 1-1',title:'결론 ① 문제가 생기는 이유',info:'확인된 원인과 추정되는 원인을 나눠 정리했습니다.',trust:3,score:5800000,
+ pts:[['[확인] 게임 이름만 나와도 작동','Anthropic이 직접 인정: 설명하려고 게임 이름을 언급만 해도 복제 요청으로 판단했다'],['[추정] 비슷한 용어','불법 복제·우회와 정상 개발에 쓰이는 용어(hook, memory, bypass, inject 등)가 같아서 정상 작업도 위험해 보인다'],['[추정] 여러 안전장치가 겹침','게임 규칙, 보안 안전장치 등 여러 장치가 함께 작동해, 어느 것이 막았는지 사용자도 회사도 구분하기 어렵다']]},
+{t:'list',stage:'FINAL 1-2',title:'결론 ② 이로 인한 문제',info:'과잉 차단은 개발자의 불편을 넘어 저작권 보호라는 취지까지 흔들 수 있습니다.',trust:2,score:5900000,
+ pts:[['개발 흐름 단절','코드 작성이나 디버깅 도중 갑자기 거부되어 다른 모델로 옮기거나 요청을 고쳐 써야 하고, 개발 기간이 늘어난다'],['보호 취지의 약화','정당한 작업마저 막히는 불편이 커지면 개발자들이 제한 없는 다른 모델로 옮겨 가고, 결과적으로 저작권 보호라는 본래 취지가 약해질 수 있다'],['반대 측 반박','그래도 규칙이 없으면 가장 쉬운 복제 경로가 열려 있게 된다. 따라서 문제는 규칙의 존재가 아니라 정확도다']]},
+{t:'list',stage:'FINAL 1-3',title:'결론 ③ 해결 방안',info:'양측이 모두 받아들일 수 있는 방향: 규칙은 유지하되, 정확하고 투명하게.',trust:6,score:6200000,
+ pts:[['맥락 기반 판단','키워드나 게임 이름만 보고 막지 말고, 무엇을 만들려는지(복제인지, 참고인지) 맥락을 보고 판단한다. 11월 수정이 그 첫걸음이다'],['거절 이유 표시 + 이의 제기','“어떤 규칙 때문에 막혔는지” 알려 주고, 잘못 막혔을 때 신고하는 공식 경로를 둔다'],['권리 확인 시 허용','라이선스 계약서, 본인 저장소 등 권리를 보여 줄 수 있으면 허용하는 절차를 둔다 (약점: 서류 위조·심사 비용)'],['책임 나누기','AI 회사(도구 안전장치) + 플랫폼(원작 표시·협박 신고 창구) + 법(표절·협박 기준)이 함께 맡는다. 한 곳에만 지우지 않는다']]},
+{t:'list',stage:'SAVE POINT',title:'상황 점검: 우리가 가정한 상황, 맞을까?',info:'AI에게 상황 설정을 검토받고 사실 확인 후 고친 내용입니다.',trust:6,score:6400000,
+ pts:[['가정 1 · AI 복제작이 원작보다 먼저 나온다','→ 먼저 나온 모방작은 실제로 있었지만 AI로 만들었다고 확인된 경우는 드물다. “흔한 일”이 아니라 “AI로 쉬워지는 위험”으로 표현을 고쳤다'],['가정 2 · 게임 보안(DRM·안티치트)과 AI 규칙을 같은 “제재”로 봤다','→ 둘은 다른 문제다. 쟁점을 AI 도구의 복제 거부 규칙으로 통일했고, DRM 연구는 “유추 근거”로만 남겼다 (커널 보안 사례는 뺐다)'],['가정 3 · 규칙이 그대로 유지되고 있다','→ 11월 2~4일 이미 완화됐다. 쟁점을 “막을까 말까”에서 “어디까지 막을까”로 좁혔다'],['가정 4 · 누구의 잘못인가','→ 게임 개발사와 다른 개발자는 가해자가 아니라 같은 규칙의 이해관계자다. 최종 판정을 “어느 주장이 더 설득력 있나”로 바꿨다']]},
+{t:'vote',stage:'FINAL',info:'A 또는 B를 눌러 선택하세요. 키보드 1·2도 가능합니다.',trust:6,score:6500000},
+{t:'list',stage:'REFERENCES',title:'출처',info:'각 수치와 사례는 아래 자료에서 가져왔습니다. 차단 사례는 사용자 신고이며 하나하나 확인된 것은 아닙니다.',trust:6,score:6500000,
+ pts:[['Game Developer (2026.10.30) · PC World','Anthropic orders AI tool Claude to stop remaking video games — 규칙 원문, Anthropic 확인, 끌 수 없음'],['Enjoy.dev · AI Chief (2026.11)','Claude Code 2.1.317 규칙 수정, Addy Osmani 11월 4일 발표'],['Tom’s Hardware (2026.11.2)','리버스 엔지니어링 거부 사례, Opus 4.8 전환'],['Kotaku · GamesRadar (2026.9–10)','Needle in a Haystack Simulator 모방작'],['Dexerto · PC Gamer · Game Developer · Inven Global (2026.10)','Drunken Goddess Reflux, ReVamp, Spookitchen 데모 취소'],['AUTOMATON (2026.10.2) · TweakTown','Iron Pilgrim 등 협박 메일, Valve 입장(Steam Indie Connect 10.27)'],['Volckmann (2024)','The Revenue Effects of Denuvo DRM on PC Video Games, Entertainment Computing 52'],['Cui et al. (2025)','OR-Bench: An Over-Refusal Benchmark for LLMs, ICML 2025, arXiv:2405.20947']]}
+];
+
+/* ---------- 픽셀 스프라이트 ---------- */
+const DEV=[["...hhhhhh...","..hhhhhhhh..","..hssssssh..","..skwsskws..","..ssssssss..","..sssmmsss..","...ssssss...",".cccccccccc.","cccccccccccc","cc.cccccc.cc","...cc..cc..."],["...hhhhhh...","..hhhhhhhh..","..hssssssh..","..skwsskws..","..ssssssss..","..ssmmmmss..","...ssssss...","c.cccccccc.c","c.cccccccc.c","..cccccccc..","..cc....cc.."]];
+const ROBOT=[[".....b......","....aaaa....","..aaaaaaaa..","..awwaawwa..","..akwaakwa..","..aaaaaaaa..","..aabbbbaa..","....aaaa....",".aaaaaaaaaa.",".a.aaaaaa.a.",".a.aaaaaa.a.","...a....a..."],[".....b......","....aaaa....","..aaaaaaaa..","..abbaabba..","..abbaabba..","..aaaaaaaa..","..aaaaaaaa..","....aaaa....",".aaaaaaaaaa.","aa.aaaaaa.aa","...aaaaaa...","..a......a.."]];
+const GHOST=[["....aaaa....","..aaaaaaaa..",".aaaaaaaaaa.",".aawwaawwaa.",".aawkaawkaa.",".aaaaaaaaaa.",".aaabbbbaaa.",".aaaabbaaaa.",".aaaaaaaaaa.",".aaaaaaaaaa.",".a.aa..aa.a."],["....aaaa....","..aaaaaaaa..",".aaaaaaaaaa.",".aawwaawwaa.",".aakwaakwaa.",".aaaaaaaaaa.",".aabbbbbbaa.",".aaabbbbaaa.",".aaaaaaaaaa.",".aaaaaaaaaa.","..a.aaaa.a.."]];
+const CHEST=[["............","..aaaaaaaa..",".abbbbbbbba.",".abbbbbbbba.","aaaaaaaaaaaa","abbbbyybbbba","abbbbyybbbba","abbbbbbbbbba","aaaaaaaaaaaa"],["...y....y...","..aaaaaaaa..",".abbbbbbbba.",".abbbbbbbba.","aaaaaaaaaaaa","abbbbyybbbba","abbbbyybbbba","abbbbbbbbbba","aaaaaaaaaaaa"]];
+const SPR={
+ devA:{pal:{h:'#3a2a1a',s:'#ffd2a8',w:'#ffffff',k:'#0f0a2a',m:'#c4466a',c:'#ff4fa3'},f:DEV},
+ devB:{pal:{h:'#1c1c3a',s:'#f0c08e',w:'#ffffff',k:'#0f0a2a',m:'#c4466a',c:'#3b6bff'},f:DEV},
+ ai:{pal:{a:'#7dffab',b:'#ff4fa3',w:'#ffffff',k:'#0f0a2a'},f:ROBOT},
+ boss:{pal:{a:'#ff6150',b:'#ffd23f',w:'#ffffff',k:'#0f0a2a'},f:ROBOT},
+ ghost:{pal:{a:'#c9b8ff',b:'#ff4fa3',w:'#ffffff',k:'#0f0a2a'},f:GHOST},
+ chest:{pal:{a:'#8a5a2a',b:'#c98a3a',y:'#ffd23f'},f:CHEST}
+};
+function drawSprite(ctx,rows,pal,fl){const W=Math.max(...rows.map(r=>r.length));rows.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=r[x];if(c==='.'||!pal[c])continue;ctx.fillStyle=pal[c];ctx.fillRect(fl?W-1-x:x,y,1,1);}});}
+function spr(name,cls='',fl=false){const s=SPR[name],rows=s.f[0];const c=document.createElement('canvas');c.width=Math.max(...rows.map(r=>r.length));c.height=rows.length;c.className='sp '+cls;c.dataset.sprite=name;c.setAttribute('role','img');c.setAttribute('aria-label','픽셀 캐릭터');if(fl)c.dataset.flip='1';drawSprite(c.getContext('2d'),rows,s.pal,fl);return c;}
+let frame=0;setInterval(()=>{frame^=1;document.querySelectorAll('canvas.sp').forEach(c=>{const s=SPR[c.dataset.sprite];const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);drawSprite(ctx,s.f[frame%s.f.length],s.pal,!!c.dataset.flip);});},520);
+
+/* ---------- 화면 종류 ---------- */
+const kind=s=>s.t==='title'?'title':s.t==='say'?'fight':s.t==='stat'?'bonus':s.t==='vote'?'vote':
+ s.stage==='ISSUE MAP'?'select':s.stage==='SIDES'?'chars':s.stage.startsWith('CASE')?'items':s.stage==='FINAL 1-1'?'scan':
+ s.stage==='FINAL 1-2'?'damage':s.stage==='FINAL 1-3'?'shop':s.stage==='SAVE POINT'?'save':s.stage==='REFERENCES'?'credits':'items';
+const SPLASH={title:null,select:['STAGE SELECT','오늘의 핵심 쟁점'],chars:['PLAYER SELECT','1P vs 2P'],items:['ITEM BOX','사례를 열어라'],bonus:['BONUS STAGE','근거 수치 확인'],
+ scan:['WEAK POINT SCAN','문제가 생기는 이유'],damage:['DAMAGE REPORT','이로 인한 피해'],shop:['UPGRADE SHOP','해결 방안'],save:['SAVE POINT','우리가 가정한 상황, 맞을까?'],vote:['FINAL JUDGE','청중 판정'],credits:['STAFF ROLL','출처']};
+const FIGHTS=slides.map((s,i)=>s.t==='say'?i:-1).filter(i=>i>=0);
+const hpBefore=i=>{let a=100,b=100;for(const j of FIGHTS){if(j>=i)break;if(slides[j].side==='a')b-=25;else a-=25;}return[a,b];};
+
+/* ---------- 상태 ---------- */
+let i=0,dir=1,sound=false,ac,hi=0;
+const S={combo:{},sp:{},ct:{},open:{},sel:{},scan:{},buy:{},save:{},votes:[0,0]};
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(7,'0');
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
+function beep(f=520,d=.08,type='square'){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(ac.destination);const t=ac.currentTime;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d);}catch(e){}}
+const jingle=a=>a.forEach((f,k)=>setTimeout(()=>beep(f,.09),k*90));
+function flash(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const d=document.createElement('div');d.className='flashfx';document.body.appendChild(d);setTimeout(()=>d.remove(),300);}
+const bonusTrust=()=>Object.values(S.buy).reduce((a,b)=>a+b.length,0);
+
+function hud(){
+ const s=slides[i];
+ $('dots').innerHTML=slides.map((_,k)=>`<span class="${k<i?'on':''} ${k===i?'cur':''}"></span>`).join('');
+ const tr=Math.min(10,s.trust+(kind(s)==='shop'?(S.buy[i]||[]).length:0));
+ $('trust').innerHTML=Array.from({length:10},(_,k)=>`<span class="${k<tr?'on':''}"></span>`).join('');
+ $('score').textContent=pad(s.score);hi=Math.max(hi,s.score,+(store('idx-hi')||0));store('idx-hi',String(hi));$('hi').textContent=pad(hi);
+ $('prev').disabled=i===0;$('next').disabled=i===slides.length-1;
+}
+let typeT=null;
+function say(title,text){
+ clearInterval(typeT);$('info').innerHTML=`<h3>${title}</h3><p></p>`;const p=$('info').querySelector('p');
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){p.textContent=text;return;}
+ let k=0;typeT=setInterval(()=>{k+=2;p.textContent=text.slice(0,k);if(k>=text.length)clearInterval(typeT);},18);
+}
+
+/* ---------- 렌더 ---------- */
+const scr=()=>$('screen');
+function render(){
+ const s=slides[i],k=kind(s);scr().innerHTML='';scr().scrollTop=0;
+ const sec=document.createElement('section');sec.className='scr';scr().appendChild(sec);
+ ({title:rTitle,select:rSelect,chars:rChars,fight:rFight,items:rItems,bonus:rBonus,scan:rScan,damage:rScan,shop:rShop,save:rSave,vote:rVote,credits:rCredits})[k](s,sec);
+ say(s.stage,s.info);hud();
+}
+function rTitle(s,sec){
+ sec.innerHTML=`<p class="insert">INSERT COIN · 1 COIN 1 PLAY</p><div class="row" id="cast"></div>
+ <h1 class="logo">AI ETHICS<em>ARCADE</em></h1><p class="sub">AI로 베낀 게임, 누구의 잘못일까?</p>
+ <div class="by">PRESENTED BY<strong>일단 모였습니다</strong></div><button class="start" id="go">▶ PRESS START</button>`;
+ ['ghost','devA','ai','devB','boss'].forEach(n=>$('cast').appendChild(spr(n,'sm')));
+ $('go').onclick=()=>{jingle([523,659,784,1047]);move(1);};
+}
+function rSelect(s,sec){
+ const core=s.pts[0][1],subs=s.pts.slice(1),sel=S.sel[i]??-1;
+ sec.innerHTML=`<span class="lbl">STAGE SELECT · 핵심 쟁점</span>
+ <div class="mission"><small>★ MAIN MISSION</small>${core}</div>
+ <div class="tiles">${subs.map(([h,t],k)=>`<button class="tile ${k===sel?'sel':''}" data-k="${k}"><span class="n">${k+1}</span><span class="h">${h.replace(/^[①②③④]\s*/,'')}</span><p>${t}</p></button>`).join('')}</div>
+ <p class="hint"><kbd>A</kbd> 쟁점 하나씩 고르기 · 4개 쟁점이 1~4합 전체에 걸쳐 나옵니다</p>`;
+ sec.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{S.sel[i]=+b.dataset.k;beep(660);render();});
+}
+function rChars(s,sec){
+ const [A,B]=s.pts;const mv=t=>t.split('<br>').map(x=>{const m=x.match(/^([①②③④·]+)\s*(.*)$/);return `<li><b>${m?m[1]:'★'}</b><span>${m?m[2]:x}</span></li>`;}).join('');
+ sec.innerHTML=`<span class="lbl">PLAYER SELECT · 양측 논거</span>
+ <div class="cs"><div class="char"><span class="pt">1P</span><div id="ca"></div><h3>게임 개발사</h3><span class="pos">${A[0].split('·')[1].trim()}</span><ul class="moves">${mv(A[1])}</ul></div>
+ <span class="vsx">VS</span>
+ <div class="char b"><span class="pt">2P</span><div id="cb"></div><h3>다른 개발자들</h3><span class="pos">${B[0].split('·')[1].trim()}</span><ul class="moves">${mv(B[1])}</ul></div></div>
+ <p class="hint">기술 이름표의 번호 = 그 논거가 다루는 쟁점</p>`;
+ $('ca').appendChild(spr('devA'));$('cb').appendChild(spr('devB','',true));
+}
+function rFight(s,sec){
+ const atkA=s.side==='a',[ha,hb]=hpBefore(i),c=S.combo[i]||0,sp=S.sp[i],ct=S.ct[i];
+ const dmg=sp?25:0,hpA=atkA?ha:ha-dmg,hpB=atkA?hb-dmg:hb;
+ const combo=s.pts.map((p,k)=>{const [h,t]=p.replace(/^<b>/,'').split('</b>:');return k<c?`<li class="pop"><span class="k">HIT ${k+1}</span><span><b>${h}</b>:${t}</span></li>`:`<li class="lock"><span class="k">LOCK</span><span>${'■'.repeat(18)}</span></li>`;}).join('');
+ const atkSide=`<div class="side ${s.side}"><div class="fx" id="fa"></div><p class="bubble">${s.text}</p><ul class="combo">${combo}</ul>
+   ${sp?`<div class="sp-box pop"><h4>★ SPECIAL · 근거</h4><ul>${s.ev.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}</div>`;
+ const defSide=`<div class="side ${atkA?'b':'a'} idle"><div class="fx" id="fd"></div>
+   ${ct?`<div class="ct-box pop"><h4>⚡ COUNTER · 상대가 공격할 여지</h4><ul>${s.atk.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:`<p class="wait">… 반격 준비 중 · <kbd>B</kbd> 카운터</p>`}</div>`;
+ sec.innerHTML=`<div class="fight">
+  <div class="bars"><div class="bar"><span class="nm">1P 게임 개발사</span><div class="hp"><i style="width:${hpA}%"></i></div></div>
+   <span class="rnd">${s.round}</span>
+   <div class="bar r"><span class="nm">2P 다른 개발자들</span><div class="hp"><i style="width:${hpB}%"></i></div></div></div>
+  <div class="arena">${atkA?atkSide+defSide:defSide+atkSide}</div>
+  <p class="hint"><kbd>A</kbd> 콤보 ${c}/${s.pts.length}${c>=s.pts.length&&!sp?' → 한 번 더 누르면 필살기(근거)':''} · <kbd>B</kbd> 상대 카운터</p></div>`;
+ $('fa').appendChild(spr(atkA?'devA':'devB','',!atkA));$('fd').appendChild(spr(atkA?'devB':'devA','',atkA));
+}
+function fightA(){
+ const s=slides[i],c=S.combo[i]||0;
+ if(c<s.pts.length){S.combo[i]=c+1;beep(700+c*120,.07);render();return;}
+ if(!S.sp[i]){S.sp[i]=true;flash();jingle([880,1175,1568]);render();
+  const d=document.getElementById('fd');if(d){d.classList.add('shake');const n=document.createElement('span');n.className='dmg';n.textContent='-25';d.appendChild(n);}}
+}
+function fightB(){const s=slides[i];if(!S.ct[i]){S.ct[i]=true;beep(200,.15,'sawtooth');render();const a=document.getElementById('fa');if(a)a.classList.add('shake');}}
+function rItems(s,sec){
+ const o=S.open[i]||0;
+ sec.innerHTML=`<span class="lbl">${s.stage} · ITEM BOX</span><h2 class="big-t">${s.title}</h2>
+ <div class="chests">${s.pts.map(([h,t],k)=>k<o?`<div class="chest open"><span class="it">ITEM ${k+1} GET!</span><h4>${h}</h4><p>${t}</p></div>`:`<button class="chest closed" data-k="${k}"><span class="q">?</span><span class="hint">OPEN</span></button>`).join('')}</div>
+ <p class="get">${o?`★ ${o}/${s.pts.length} 획득`:''}</p><p class="hint"><kbd>A</kbd> 하나 열기 · <kbd>B</kbd> 전부 열기</p>`;
+ sec.querySelectorAll('.chest.closed').forEach(b=>b.onclick=()=>openItem(1));
+}
+function openItem(n){const s=slides[i];const o=S.open[i]||0;if(o>=s.pts.length)return;S.open[i]=n===99?s.pts.length:o+1;jingle([784,988,1319]);render();}
+function rBonus(s,sec){
+ sec.innerHTML=`<span class="lbl">${s.stage} · BONUS STAGE</span><h2 class="big-t">${s.round}</h2>
+ <div class="bonus"><div><div class="num" id="num">${s.n}${s.suf}</div><p class="cap">${s.cap}</p></div>
+ <ul class="notes">${s.pts.map(p=>`<li class="${/^(한계|주의)/.test(p)?'warn':''}">${p.replace(/^(한계|주의):\s*/,'')}</li>`).join('')}</ul></div>
+ <p class="src">출처: ${s.src}</p>`;
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const el=$('num');let k=0;const t=setInterval(()=>{k++;el.textContent=(s.n*k/15).toFixed(s.d)+s.suf;beep(300+k*40,.03);if(k>=15){clearInterval(t);el.classList.add('pop');}},55);}
+}
+function rScan(s,sec){
+ const isDmg=kind(s)==='damage',o=S.scan[i]??0;
+ const tag=h=>{const m=h.match(/^\[(확인|추정)\]\s*/);if(m)return[m[1]==='확인'?'ok':'gs',m[1]==='확인'?'CONFIRMED':'SUSPECT',h.replace(m[0],'')];
+   if(/반대 측/.test(h))return['rb','REBUTTAL',h];return['dm','DAMAGE',h];};
+ sec.innerHTML=`<span class="lbl">${s.stage} · ${isDmg?'DAMAGE REPORT':'WEAK POINT SCAN'}</span><h2 class="big-t">${s.title}</h2>
+ <div id="bx"></div>
+ <div class="scan">${s.pts.map(([h,t],k)=>{const [c,l,hh]=tag(h);return `<div class="ln ${k<o?'show':'hide'}"><span class="tg ${c}">${l}</span><div><h4>${hh}</h4><p>${t}</p></div></div>`;}).join('')}</div>
+ <p class="hint"><kbd>A</kbd> 하나씩 스캔 · <kbd>B</kbd> 전부</p>`;
+ $('bx').appendChild(spr('boss','sm'));
+}
+function scanA(n){const s=slides[i];const o=S.scan[i]||0;if(o>=s.pts.length)return;S.scan[i]=n===99?s.pts.length:o+1;beep(440+o*110,.06);render();}
+function rShop(s,sec){
+ const b=S.buy[i]||[];
+ sec.innerHTML=`<span class="lbl">${s.stage} · UPGRADE SHOP</span><h2 class="big-t">${s.title}</h2><div id="bx"></div>
+ <div class="shop">${s.pts.map(([h,t],k)=>`<button class="ware ${b.includes(k)?'sold':''}" data-k="${k}"><span class="pr">COST: 1 CREDIT · TRUST +1</span><h4>${h}</h4><p>${t}</p></button>`).join('')}</div>
+ <p class="hint"><kbd>A</kbd> 다음 업그레이드 장착 · 카드를 눌러 골라도 됩니다 (장착할 때마다 TRUST +1)</p>`;
+ $('bx').appendChild(spr('ai','sm'));
+ sec.querySelectorAll('.ware').forEach(w=>w.onclick=()=>buy(+w.dataset.k));
+}
+function buy(k){const b=S.buy[i]=S.buy[i]||[];if(k===undefined)k=slides[i].pts.findIndex((_,j)=>!b.includes(j));if(k<0||b.includes(k))return;b.push(k);jingle([523,784,1047]);render();}
+function rSave(s,sec){
+ const o=S.save[i]||0;
+ sec.innerHTML=`<span class="lbl">SAVE POINT · 상황 점검</span><h2 class="big-t">우리가 가정한 상황, 맞을까?</h2>
+ <div class="slots">${s.pts.map(([h,t],k)=>{const a=h.replace(/^가정 \d · /,'');return `<div class="slot ${k<o?'saved':'empty'}"><span class="no">SLOT ${k+1}${k<o?' ✓':''}</span><span class="as">가정: ${a}</span><span class="fix">${t.replace(/^→\s*/,'')}</span></div>`;}).join('')}</div>
+ <p class="saving" id="sv">${o>=s.pts.length?'★ ALL DATA SAVED · 쟁점: “어디까지 막을까”':''}</p><p class="hint"><kbd>A</kbd> 한 칸씩 저장(검토 결과 보기) · <kbd>B</kbd> 전부</p>`;
+}
+function saveA(n){const s=slides[i];const o=S.save[i]||0;if(o>=s.pts.length)return;$('sv').textContent='SAVING...';beep(330,.2,'triangle');setTimeout(()=>{S.save[i]=n===99?s.pts.length:o+1;beep(990,.08);render();},350);}
+function rVote(s,sec){
+ const [a,b]=S.votes,w=a===b?(a?'DRAW!':''):(a>b?'1P 게임 개발사 우세!':'2P 다른 개발자들 우세!');
+ const t=Math.max(a,b,1);
+ sec.innerHTML=`<span class="lbl">FINAL JUDGE · 청중 판정</span><h2 class="big-t">어느 쪽 주장이 더 설득력 있었나?</h2>
+ <p class="hint">AI의 게임 복제 제한 — A 유지·강화 vs B 완화·보완</p>
+ <div class="vt"><div class="vcol"><div class="bar" style="width:100%"><div class="hp"><i style="width:${100*a/t}%"></i></div></div><div id="va"></div><span class="cnt">${a}</span><button class="vbtn va" data-v="0">A 게임 개발사</button></div>
+ <span class="vsx">VS</span>
+ <div class="vcol"><div class="bar r" style="width:100%"><div class="hp"><i style="width:${100*b/t}%"></i></div></div><div id="vb"></div><span class="cnt">${b}</span><button class="vbtn vb" data-v="1">B 다른 개발자들</button></div></div>
+ <p class="winner">${w}</p><p class="hint">손을 든 만큼 <kbd>1</kbd>/<kbd>A</kbd> · <kbd>2</kbd>/<kbd>B</kbd> 누르기 · <kbd>R</kbd> 초기화</p>`;
+ $('va').appendChild(spr('devA','sm'));$('vb').appendChild(spr('devB','sm',true));
+ sec.querySelectorAll('.vbtn').forEach(x=>x.onclick=()=>vote(+x.dataset.v));
+}
+function vote(k){if(kind(slides[i])!=='vote')return;S.votes[k]++;beep(k?523:659,.07);render();}
+function rCredits(s,sec){
+ sec.innerHTML=`<span class="lbl">STAFF ROLL · 출처</span>
+ <div class="roll"><div class="roll-in"><div><b>AI ETHICS ARCADE</b><span>PRESENTED BY 일단 모였습니다</span></div>
+ ${s.pts.map(([h,t])=>`<div><b>${h}</b><span>${t}</span></div>`).join('')}
+ <div><b>NOTE</b><span>차단 사례는 사용자 신고이며 하나하나 확인된 것은 아닙니다.</span></div><div><b>THANK YOU FOR PLAYING</b><span>CONTINUE? → Q&amp;A</span></div></div></div>
+ <p class="hint">마우스를 올리면 멈춥니다</p>`;
+}
+
+/* ---------- 입력 ---------- */
+function A(){const k=kind(slides[i]);
+ if(k==='fight')fightA();else if(k==='items')openItem(1);else if(k==='scan'||k==='damage')scanA(1);else if(k==='shop')buy();else if(k==='save')saveA(1);else if(k==='vote')vote(0);
+ else if(k==='select'){S.sel[i]=((S.sel[i]??-1)+1)%4;beep(660);render();}else if(k==='title')move(1);}
+function B(){const k=kind(slides[i]);
+ if(k==='fight')fightB();else if(k==='items')openItem(99);else if(k==='scan'||k==='damage')scanA(99);else if(k==='save')saveA(99);else if(k==='vote')vote(1);
+ else if(k==='shop'){slides[i].pts.forEach((_,j)=>{const b=S.buy[i]=S.buy[i]||[];if(!b.includes(j))b.push(j);});jingle([523,784,1047]);render();}}
+function move(d){const n=i+d;if(n<0||n>=slides.length)return;i=n;dir=d;
+ const sp=SPLASH[kind(slides[i])],s=slides[i];
+ let a=null,b=null;if(kind(s)==='fight'){a=s.round;b=s.who+'의 공격!';}else if(sp){a=sp[0];b=sp[1];}
+ if(d>0&&a){$('s1').textContent=a;$('s2').textContent=b;const el=$('splash');el.classList.remove('go');void el.offsetWidth;el.classList.add('go');beep(440,.15);setTimeout(render,320);}else render();
+ beep(d>0?500:300);}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('ba').onclick=A;$('bb').onclick=B;
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent='SOUND '+(sound?'ON':'OFF');$('snd').setAttribute('aria-pressed',sound);beep(660);};
+function fs(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
+$('full').onclick=fs;
+addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(k==='arrowright'||k===' '||k==='pagedown'||(k==='enter'&&i===0)){e.preventDefault();move(1);}
+ else if(k==='arrowleft'||k==='pageup'){e.preventDefault();move(-1);}
+ else if(k==='a')A();else if(k==='b')B();
+ else if(k==='1')vote(0);else if(k==='2')vote(1);
+ else if(k==='r'&&kind(slides[i])==='vote'){S.votes=[0,0];render();}
+ else if(k==='f')fs();else if(k==='m')$('snd').click();else if(k==='home'){i=0;render();}
+});
+render();
+</script>
+</body>
+</html>
